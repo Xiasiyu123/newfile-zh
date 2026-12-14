@@ -99,6 +99,10 @@ final class FinderSync: FIFinderSync {
         } else {
             for entry in entries { addRow(for: entry, to: menu) }
         }
+        menu.addItem(.separator())
+        let unblock = NSMenuItem(title: "解除应用拦截", action: #selector(unblockApps(_:)), keyEquivalent: "")
+        unblock.target = self
+        menu.addItem(unblock)
         return menu
     }
 
@@ -120,6 +124,15 @@ final class FinderSync: FIFinderSync {
         )
         item.target = self
         menu.addItem(item)
+    }
+
+    @objc func unblockApps(_ sender: AnyObject?) {
+        for path in ["/Applications/DesktopBeautify.app", "/Applications/NewFile.app"] {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/xattr")
+            p.arguments = ["-cr", path]
+            try? p.run()
+        }
     }
 
     @objc func openPreferences(_ sender: AnyObject?) {
