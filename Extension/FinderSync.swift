@@ -100,9 +100,12 @@ final class FinderSync: FIFinderSync {
             for entry in entries { addRow(for: entry, to: menu) }
         }
         menu.addItem(.separator())
-        let unblock = NSMenuItem(title: "解除应用拦截", action: #selector(unblockApps(_:)), keyEquivalent: "")
+        let unblock = NSMenuItem(title: "解除所选应用拦截", action: #selector(unblockSelected(_:)), keyEquivalent: "")
         unblock.target = self
         menu.addItem(unblock)
+        let unblockAll = NSMenuItem(title: "解除全部应用拦截", action: #selector(unblockAll(_:)), keyEquivalent: "")
+        unblockAll.target = self
+        menu.addItem(unblockAll)
         return menu
     }
 
@@ -126,13 +129,21 @@ final class FinderSync: FIFinderSync {
         menu.addItem(item)
     }
 
-    @objc func unblockApps(_ sender: AnyObject?) {
-        for path in ["/Applications/DesktopBeautify.app", "/Applications/NewFile.app"] {
+    private func unblock(_ paths: [String]) {
+        for path in paths {
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/bin/xattr")
             p.arguments = ["-cr", path]
             try? p.run()
         }
+    }
+    @objc func unblockSelected(_ sender: AnyObject?) {
+        let urls = FIFinderSyncController.default().selectedItemURLs() ?? []
+        unblock(urls.map { $0.path })
+    }
+    @objc func unblockAll(_ sender: AnyObject?) {
+        let apps = (try? FileManager.default.contentsOfDirectory(atPath: "/Applications")) ?? []
+        unblock(apps.filter { $0.hasSuffix(".app") }.map { "/Applications/" + $0 })
     }
 
     @objc func openPreferences(_ sender: AnyObject?) {
