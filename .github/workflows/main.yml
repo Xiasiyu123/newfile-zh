@@ -1,0 +1,27 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch icons from upstream
+        run: |
+          for f in icon_16x16.png icon_16x16@2x.png icon_32x32.png icon_32x32@2x.png icon_128x128.png icon_128x128@2x.png icon_256x256.png icon_256x256@2x.png icon_512x512.png icon_512x512@2x.png; do
+            curl -sL -o "App/Assets.xcassets/AppIcon.appiconset/$f" "https://raw.githubusercontent.com/mariusgm/newfile/main/App/Assets.xcassets/AppIcon.appiconset/$f"
+          done
+      - name: Install xcodegen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build unsigned
+        run: xcodebuild -project NewFile.xcodeproj -scheme NewFile -configuration Release -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Ad-hoc sign and zip
+        run: |
+          APP=/tmp/dd/Build/Products/Release/NewFile.app
+          codesign --force --deep --sign - "$APP"
+          ditto -c -k --keepParent "$APP" NewFile-zh.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NewFile-zh
+          path: NewFile-zh.zip
