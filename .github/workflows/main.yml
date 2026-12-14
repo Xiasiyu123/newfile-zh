@@ -19,7 +19,8 @@ jobs:
       - name: Ad-hoc sign and zip
         run: |
           APP=/tmp/dd/Build/Products/Release/NewFile.app
-          codesign --force --deep --sign - "$APP"
+          codesign --force --sign - --entitlements Extension/NewFileExtension.entitlements "$APP/Contents/PlugIns/NewFileExtension.appex"
+          codesign --force --sign - --entitlements App/NewFile.entitlements "$APP"
           ditto -c -k --keepParent "$APP" NewFile-zh.zip
       - uses: actions/upload-artifact@v4
         with:
