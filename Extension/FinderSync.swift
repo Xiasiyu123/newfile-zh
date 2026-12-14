@@ -218,9 +218,7 @@ final class FinderSync: FIFinderSync {
                 NewFileNotification.toolbarOrMenuUsed,
                 object: nil, userInfo: nil, deliverImmediately: true
             )
-            if SettingsStore.appGroupStore()?.revealAfterCreate == true {
-                revealFile(at: url)
-            }
+            // 汉化版：新建后不弹出访达窗口
         } catch {
             // The description can name the file and its folder, so only the error code is public.
             let nsError = error as NSError
