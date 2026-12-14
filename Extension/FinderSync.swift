@@ -129,21 +129,33 @@ final class FinderSync: FIFinderSync {
         menu.addItem(item)
     }
 
-    private func unblock(_ paths: [String]) {
-        for path in paths {
-            let p = Process()
-            p.executableURL = URL(fileURLWithPath: "/usr/bin/xattr")
-            p.arguments = ["-cr", path]
-            try? p.run()
+    // 解除拦截不在扩展里直接做：扩展是沙盒进程，子进程继承沙盒，
+    // 改 /Applications 里软件的 quarantine 标记会被拦且无声失败。
+    // 照 Sentinel 的做法，把路径交给主程序（非沙盒）执行并弹窗报结果。
+    private func unblockViaHost(paths: [String], all: Bool) {
+        var components = URLComponents()
+        components.scheme = "newfile-zh"
+        components.host = "unblock"
+        var items = paths.map { URLQueryItem(name: "path", value: $0) }
+        if all { items.append(URLQueryItem(name: "all", value: "1")) }
+        components.queryItems = items
+        if let url = components.url {
+            NSWorkspace.shared.open(url)
+        } else {
+            NSSound.beep()
         }
     }
     @objc func unblockSelected(_ sender: AnyObject?) {
         let urls = FIFinderSyncController.default().selectedItemURLs() ?? []
-        unblock(urls.map { $0.path })
+        let apps = urls.filter { $0.pathExtension == "app" }.map { $0.path }
+        if apps.isEmpty {
+            NSSound.beep()
+            return
+        }
+        unblockViaHost(paths: apps, all: false)
     }
     @objc func unblockAll(_ sender: AnyObject?) {
-        let apps = (try? FileManager.default.contentsOfDirectory(atPath: "/Applications")) ?? []
-        unblock(apps.filter { $0.hasSuffix(".app") }.map { "/Applications/" + $0 })
+        unblockViaHost(paths: [], all: true)
     }
 
     @objc func openPreferences(_ sender: AnyObject?) {

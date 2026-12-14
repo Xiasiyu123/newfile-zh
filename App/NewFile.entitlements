@@ -2,12 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>com.apple.security.app-sandbox</key>
-    <true/>
-    <key>com.apple.security.network.client</key>
-    <true/>
-    <key>com.apple.security.files.user-selected.read-write</key>
-    <true/>
+    <!-- 汉化版：主程序不进沙盒。右键「解除拦截」要改其他软件的
+         quarantine 标记，沙盒进程做不到；访达扩展仍保持沙盒，
+         只把路径通过 newfile-zh:// 交给主程序执行。 -->
     <!-- macOS app-group containers MUST be prefixed with the Team ID, or
          containermanagerd treats the container as TCC-protected and gates
          cross-process access (host app gets the "access data from other apps"

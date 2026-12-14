@@ -84,6 +84,69 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         verifyAppGroup()
     }
 
+    // 右键「解除拦截」由访达扩展通过 newfile-zh://unblock 交给主程序执行：
+    // 扩展是沙盒进程，直接改其他软件的 quarantine 标记会被拦。
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls where url.scheme == "newfile-zh" && url.host == "unblock" {
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            var paths = items.filter { $0.name == "path" }.compactMap { $0.value }
+                .filter { $0.hasSuffix(".app") }
+            if items.contains(where: { $0.name == "all" && $0.value == "1" }) {
+                let apps = (try? FileManager.default.contentsOfDirectory(atPath: "/Applications")) ?? []
+                paths = apps.filter { $0.hasSuffix(".app") }.map { "/Applications/" + $0 }
+            }
+            unblock(paths)
+        }
+    }
+
+    private func unblock(_ paths: [String]) {
+        var ok = 0
+        var failed: [String] = []
+        for path in paths {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/xattr")
+            // 只删 quarantine 拦截标记，不清其他扩展属性。
+            p.arguments = ["-dr", "com.apple.quarantine", path]
+            p.standardOutput = Pipe()
+            p.standardError = Pipe()
+            do {
+                try p.run()
+                p.waitUntilExit()
+                // 没有 quarantine 标记时 xattr 也报错，那种情况算已解除。
+                if p.terminationStatus == 0 || !hasQuarantine(path) {
+                    ok += 1
+                } else {
+                    failed.append((path as NSString).lastPathComponent)
+                }
+            } catch {
+                failed.append((path as NSString).lastPathComponent)
+            }
+        }
+        let alert = NSAlert()
+        if failed.isEmpty {
+            alert.messageText = "解除拦截完成"
+            alert.informativeText = "已解除 \(ok) 个软件的拦截，现在可以直接打开。"
+        } else {
+            alert.messageText = "部分软件没解除成功"
+            alert.informativeText = "成功 \(ok) 个，失败：\(failed.joined(separator: "、"))。\n失败的多半是系统软件或需要管理员权限，不用管它。"
+            alert.alertStyle = .warning
+        }
+        alert.addButton(withTitle: "好")
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
+    }
+
+    private func hasQuarantine(_ path: String) -> Bool {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/xattr")
+        p.arguments = ["-p", "com.apple.quarantine", path]
+        p.standardOutput = Pipe()
+        p.standardError = Pipe()
+        guard (try? p.run()) != nil else { return true }
+        p.waitUntilExit()
+        return p.terminationStatus == 0
+    }
+
     private func verifyAppGroup() {
         if SettingsStore.appGroupStore() == nil {
             let alert = NSAlert()

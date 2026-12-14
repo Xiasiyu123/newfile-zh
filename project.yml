@@ -47,6 +47,10 @@ targets:
         NSHumanReadableCopyright: "Copyright © 2026 mariusgm. MIT licensed."
         SUFeedURL: https://newfile.dev/appcast.xml
         SUPublicEDKey: VNFrAAvp01AWAL4Fiu+UqH9avAFZGy+vEgf9G9Ri3nk= # gitleaks:allow (Sparkle EdDSA public key, safe to commit)
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.newfile.NewFile
+            CFBundleURLSchemes:
+              - newfile-zh
         SUEnableAutomaticChecks: false
         SUEnableInstallerLauncherService: true
         SUScheduledCheckInterval: 86400
