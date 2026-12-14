@@ -1,0 +1,39 @@
+# Xcode
+build/
+DerivedData/
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+*.xcuserstate
+*.xcuserdatad/
+
+# macOS
+.DS_Store
+
+# Swift
+.build/
+Packages/
+Package.resolved
+*.xcarchive
+
+# Generated artifacts
+*.dmg
+*.zip
+NewFile.app
+release/
+
+# Editors
+.vscode/
+.idea/
+
+# Notes
+NOTES.local.md
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Local build / wrangler caches
+.build-cli/
+.wrangler/

@@ -1,0 +1,98 @@
+name: NewFile
+options:
+  bundleIdPrefix: dev.newfile
+  deploymentTarget:
+    macOS: "13.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.7.0
+
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MARKETING_VERSION: "0.2.6"
+    CURRENT_PROJECT_VERSION: "9"
+    DEVELOPMENT_TEAM: Q7VD7MTRL8
+    ENABLE_HARDENED_RUNTIME: YES
+  configs:
+    Debug:
+      CODE_SIGN_STYLE: Automatic
+      CODE_SIGN_IDENTITY: "Apple Development"
+    Release:
+      CODE_SIGN_STYLE: Automatic
+      CODE_SIGN_IDENTITY: "Apple Development"
+
+targets:
+  NewFile:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+      - path: Shared
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleName: NewFile
+        CFBundleDisplayName: NewFile
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        LSApplicationCategoryType: public.app-category.utilities
+        LSUIElement: false
+        NSHumanReadableCopyright: "Copyright © 2026 mariusgm. MIT licensed."
+        SUFeedURL: https://newfile.dev/appcast.xml
+        SUPublicEDKey: VNFrAAvp01AWAL4Fiu+UqH9avAFZGy+vEgf9G9Ri3nk= # gitleaks:allow (Sparkle EdDSA public key, safe to commit)
+        SUEnableAutomaticChecks: false
+        SUEnableInstallerLauncherService: true
+        SUScheduledCheckInterval: 86400
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.newfile.NewFile
+        CODE_SIGN_ENTITLEMENTS: App/NewFile.entitlements
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 mariusgm. MIT licensed."
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: NewFileExtension
+        embed: true
+      - sdk: FinderSync.framework
+      - package: Sparkle
+
+  NewFileExtension:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Extension
+      - path: Shared
+    info:
+      path: Extension/Info.plist
+      properties:
+        CFBundleName: NewFileExtension
+        CFBundleDisplayName: NewFile Extension
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.FinderSync
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FinderSync
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.newfile.NewFile.NewFileExtension
+        CODE_SIGN_ENTITLEMENTS: Extension/NewFileExtension.entitlements
+
+  NewFileTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests
+      - path: Shared
+      - path: App/PlainTextEditor.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.newfile.NewFile.NewFileTests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO
