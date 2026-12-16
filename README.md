@@ -1,5 +1,7 @@
 # NewFile — New File button for macOS Finder
 
+> 来源：本项目基于开源项目 [mariusgm/newfile](https://github.com/mariusgm/newfile) 汉化修改，原始链接：https://github.com/mariusgm/newfile
+
 By [mariusgm](https://github.com/mariusgm) · [newfile.dev](https://newfile.dev)
 
 **Free, open-source, native.** A small [Finder Sync Extension](https://developer.apple.com/documentation/findersync/fifindersync) that adds the missing "New File" button to macOS Finder — right-click menu and toolbar. No Automator, no shell scripts, no setup beyond enabling the extension once.
