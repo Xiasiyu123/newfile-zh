@@ -20,6 +20,9 @@ struct NewFileApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
+        // 右键「解除拦截」用 URL 唤起主程序时不要新建主窗口，
+        // 只弹解除结果的小弹窗（见 AppDelegate.unblock）。
+        .handlesExternalEvents(matching: [])
         .commands {
             // No File → New NewFile Window: it opened a second setup window and
             // read like "create a new file". The Dock icon reopens the window.
@@ -132,8 +135,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             alert.alertStyle = .warning
         }
         alert.addButton(withTitle: "好")
+        // 只保留这个小弹窗：主程序是被右键「解除拦截」唤起的，
+        // 后面的主窗口不要露出来，点「好」后直接退出。
+        for window in NSApp.windows {
+            window.orderOut(nil)
+        }
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
+        NSApp.terminate(nil)
     }
 
     private func hasQuarantine(_ path: String) -> Bool {
