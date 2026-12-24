@@ -92,8 +92,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls where url.scheme == "newfile-zh" && url.host == "unblock" {
             let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            // 不限类型：.app、.command、脚本、文件夹都解除（文件夹递归）。
+            // 只挡系统目录，防止误选后递归改系统文件标记。
+            let blockedPrefixes = ["/System", "/Library", "/usr", "/bin", "/sbin", "/private"]
             var paths = items.filter { $0.name == "path" }.compactMap { $0.value }
-                .filter { $0.hasSuffix(".app") }
+                .filter { path in
+                    path != "/" && FileManager.default.fileExists(atPath: path)
+                        && !blockedPrefixes.contains { path == $0 || path.hasPrefix($0 + "/") }
+                }
             if items.contains(where: { $0.name == "all" && $0.value == "1" }) {
                 let apps = (try? FileManager.default.contentsOfDirectory(atPath: "/Applications")) ?? []
                 paths = apps.filter { $0.hasSuffix(".app") }.map { "/Applications/" + $0 }
@@ -128,7 +134,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let alert = NSAlert()
         if failed.isEmpty {
             alert.messageText = "解除拦截完成"
-            alert.informativeText = "已解除 \(ok) 个软件的拦截，现在可以直接打开。"
+            let names = paths.prefix(3).map { ($0 as NSString).lastPathComponent }
+            alert.informativeText = "已解除 \(ok) 项拦截（\(names.joined(separator: "、"))\(paths.count > 3 ? " 等" : "")），现在可以直接打开。"
         } else {
             alert.messageText = "部分软件没解除成功"
             alert.informativeText = "成功 \(ok) 个，失败：\(failed.joined(separator: "、"))。\n失败的多半是系统软件或需要管理员权限，不用管它。"

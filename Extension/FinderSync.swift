@@ -1,4 +1,5 @@
 import Cocoa
+import Darwin
 import FinderSync
 import os
 
@@ -60,7 +61,7 @@ final class FinderSync: FIFinderSync {
             log.info("items menu: no unambiguous folder, no rows")
             return nil
         }
-        let menu = buildContextMenu()
+        let menu = buildContextMenu(selected: controller.selectedItemURLs() ?? [])
         menuTargetDirectory = directory
         return menu
     }
@@ -80,7 +81,7 @@ final class FinderSync: FIFinderSync {
         return menu
     }
 
-    private func buildContextMenu() -> NSMenu {
+    private func buildContextMenu(selected: [URL] = []) -> NSMenu {
         let menu = NSMenu(title: "")
         menuEntrySnapshot = []
         menuTargetDirectory = nil
@@ -100,9 +101,24 @@ final class FinderSync: FIFinderSync {
             for entry in entries { addRow(for: entry, to: menu) }
         }
         menu.addItem(.separator())
-        let unblock = NSMenuItem(title: "解除所选应用拦截", action: #selector(unblockSelected(_:)), keyEquivalent: "")
-        unblock.target = self
-        menu.addItem(unblock)
+        // 自动识别：选中项里只要有带 quarantine 拦截标记的（.app、
+        // .command、脚本、文件夹都算），菜单就直接标明哪几项被拦截；
+        // 识别不到也照常可点，交给主程序递归清除，不再只认 .app。
+        if !selected.isEmpty {
+            let blocked = selected.filter { Self.hasQuarantineRecursive($0) }
+            let title: String
+            if selected.count == 1 {
+                let name = selected[0].lastPathComponent
+                title = blocked.isEmpty ? "解除拦截：\(name)" : "解除拦截：\(name)（已拦截）"
+            } else if blocked.isEmpty {
+                title = "解除所选 \(selected.count) 项拦截"
+            } else {
+                title = "解除所选 \(selected.count) 项拦截（\(blocked.count) 项被拦截）"
+            }
+            let unblock = NSMenuItem(title: title, action: #selector(unblockSelected(_:)), keyEquivalent: "")
+            unblock.target = self
+            menu.addItem(unblock)
+        }
         let unblockAll = NSMenuItem(title: "解除全部应用拦截", action: #selector(unblockAll(_:)), keyEquivalent: "")
         unblockAll.target = self
         menu.addItem(unblockAll)
@@ -146,13 +162,47 @@ final class FinderSync: FIFinderSync {
         }
     }
     @objc func unblockSelected(_ sender: AnyObject?) {
-        let urls = FIFinderSyncController.default().selectedItemURLs() ?? []
-        let apps = urls.filter { $0.pathExtension == "app" }.map { $0.path }
-        if apps.isEmpty {
+        // 不限类型：.app、.command、.sh、dmg、文件夹都能解除，
+        // 主程序对文件夹递归清除里面所有文件的拦截标记。
+        var urls = FIFinderSyncController.default().selectedItemURLs() ?? []
+        if urls.isEmpty, let target = FIFinderSyncController.default().targetedURL() {
+            urls = [target]
+        }
+        if urls.isEmpty {
             NSSound.beep()
             return
         }
-        unblockViaHost(paths: apps, all: false)
+        unblockViaHost(paths: urls.map { $0.path }, all: false)
+    }
+
+    /// 读 quarantine 扩展属性判断是否被系统拦截（只读，沙盒可做）。
+    private static func hasQuarantine(_ path: String) -> Bool {
+        path.withCString { cPath in
+            "com.apple.quarantine".withCString { cName in
+                getxattr(cPath, cName, nil, 0, 0, 0) >= 0
+            }
+        }
+    }
+
+    /// 文件夹本身可能没标记、里面的文件有：限量递归查（最多 200 项，
+    /// 避免右键大文件夹时菜单卡住）。
+    private static func hasQuarantineRecursive(_ url: URL) -> Bool {
+        if hasQuarantine(url.path) { return true }
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir),
+              isDir.boolValue,
+              let enumerator = FileManager.default.enumerator(
+                  at: url, includingPropertiesForKeys: nil,
+                  options: [.skipsHiddenFiles]) else {
+            return false
+        }
+        var checked = 0
+        for case let child as URL in enumerator {
+            checked += 1
+            if checked > 200 { break }
+            if hasQuarantine(child.path) { return true }
+        }
+        return false
     }
     @objc func unblockAll(_ sender: AnyObject?) {
         unblockViaHost(paths: [], all: true)
